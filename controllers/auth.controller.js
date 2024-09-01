@@ -1,10 +1,27 @@
 const User = require("../models/user.model");
+const authUtil = require("../util/authentication");
+const validation = require("../util/validation");
 
 function getSignUp(req, res) {
   res.render("customer/auth/signup");
 }
 
-async function signup(req, res) {
+async function signup(req, res, next) {
+  if (
+    !validation.userDetailsAreValid(
+      req.body.email,
+      req.body.password,
+      req.body.fullName,
+      req.body.street,
+      req.body.postal,
+      req.body.city
+    ) ||
+    !validation.emailIsConfirmed(req.body.email, req.body["confirm-email"])
+  ) {
+    res.redirect("/signup");
+    return;
+  }
+
   const user = new User(
     req.body.email,
     req.body.password,
@@ -13,16 +30,62 @@ async function signup(req, res) {
     req.body.postal,
     req.body.city
   );
-  await user.signup();
+
+  try {
+    const existsAlready = await user.existsAlready();
+
+    if (existsAlready) {
+      res.redirect("/signup");
+      return;
+    }
+    
+    await user.signup();
+  } catch (err) {
+    return next(err);
+  }
   res.redirect("/login");
 }
 
 function getLogin(req, res) {
-    res.render("customer/auth/login");
+  res.render("customer/auth/login");
+}
+
+async function login(req, res, next) {
+  const user = new User(req.body.email, req.body.password);
+  let existingUser;
+  try {
+    existingUser = await user.getUserWithSameEmail();
+  } catch (err) {
+    return next(err);
+  }
+
+  if (!existingUser) {
+    res.redirect("/login");
+    return;
+  }
+  const passwordIsCorrect = await user.hasMatchingPassword(
+    existingUser.password
+  );
+
+  if (!passwordIsCorrect) {
+    res.redirect("/login");
+    return;
+  }
+
+  authUtil.createUserSession(req, existingUser, function () {
+    res.redirect("/");
+  });
+}
+
+function logout(req, res) {
+  authUtil.destroyUserAuthSession(req);
+  res.redirect("/login");
 }
 
 module.exports = {
   getSignUp: getSignUp,
   getLogin: getLogin,
   signup: signup,
+  login: login,
+  logout: logout,
 };
