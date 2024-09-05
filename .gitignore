@@ -39,3 +39,8 @@ coverage/
 
 # Miscellaneous
 *.swp
+
+product-data/images/*
+
+# Allow the folder itself to be tracked
+!product-data/images/

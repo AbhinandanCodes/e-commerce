@@ -31,8 +31,42 @@ async function createNewProduct(req,res,next){
     res.redirect("/admin/products");
 }
 
+async function getUpdateProdcut(req,res,next){
+    try{
+        const product = await Product.findById(req.params.id);
+        res.render("admin/products/update-product",{product:product});
+    }
+    catch(error){
+        next(error);
+        return
+    }
+    
+
+}
+
+async function updateProduct(req,res,next){
+    const product = new Product({
+        ...req.body,
+        _id: req.params.id,
+    })
+    if(req.file){
+        product.replaceImage(req.file.filename);
+    }
+    try{
+        await product.save();
+    }catch(err){
+        next(err);
+        return;
+    }
+
+    res.redirect("/admin/products");
+    
+}
+
 module.exports = {
     getProducts: getProducts,
     getNewProduct: getNewProduct,
-    createNewProduct: createNewProduct
+    createNewProduct: createNewProduct,
+    getUpdateProdcut: getUpdateProdcut,
+    updateProduct: updateProduct
 }
