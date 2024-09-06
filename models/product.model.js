@@ -1,4 +1,5 @@
 const mongodb = require("mongodb");
+const fs = require("fs");
 
 const db = require("../data/database");
 
@@ -68,6 +69,17 @@ class Product{
     replaceImage(newImage){
         this.image = newImage;
         this.updateImageData();
+    }
+
+    async remove(){
+        const productId = new mongodb.ObjectId(this.id);
+        try{
+            await fs.promises.unlink(this.imagePath);
+        }catch(error){
+            console.log(error);
+            return;
+        }
+        return db.getDb().collection("products").deleteOne({_id: productId});
     }
 }
 
