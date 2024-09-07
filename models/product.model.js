@@ -27,13 +27,13 @@ class Product{
         try{
             prodId = new mongodb.ObjectId(productId);
         }catch(error){
-            error.statusCode = 404;
+            error.code = 404;
             throw error;
         }
         const product = await db.getDb().collection("products").findOne({_id: prodId});
         if(!product){
             const error = new Error("Product not found");
-            error.statusCode = 404;
+            error.code = 404;
             throw error;
         }
         return new Product(product);
