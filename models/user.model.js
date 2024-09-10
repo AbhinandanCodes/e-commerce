@@ -1,5 +1,5 @@
 const bcrypt = require('bcryptjs');
-
+const mongodb = require('mongodb');
 const db = require('../data/database');
 
 class User{
@@ -38,6 +38,11 @@ class User{
 
     hasMatchingPassword(hashedPassword){
         return bcrypt.compare(this.password,hashedPassword);
+    }
+
+    static findUserById(userId){
+        const uid = new mongodb.ObjectId(userId);
+        return db.getDb().collection('users').findOne({_id:uid},{projection:{password:0}});
     }
 }
 

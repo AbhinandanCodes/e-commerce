@@ -1,9 +1,53 @@
+const Product = require("./product.model");
+
 class Cart{
     constructor(items=[],totalQuantity=0,totalPrice=0){
         this.items=items;
         this.totalQuantity=totalQuantity;
         this.totalPrice=totalPrice;
     }
+
+    async updatePrices() {
+        const productIds = this.items.map(function (item) {
+          return item.product.id;
+        });
+    
+        const products = await Product.findMultiple(productIds);
+    
+        const deletableCartItemProductIds = [];
+    
+        for (const cartItem of this.items) {
+          const product = products.find(function (prod) {
+            return prod.id === cartItem.product.id;
+          });
+    
+          if (!product) {
+
+            deletableCartItemProductIds.push(cartItem.product.id);
+            continue;
+          }
+    
+
+          cartItem.product = product;
+          cartItem.totalPrice = cartItem.quantity * cartItem.product.price;
+        }
+    
+        if (deletableCartItemProductIds.length > 0) {
+          this.items = this.items.filter(function (item) {
+            return deletableCartItemProductIds.indexOf(item.product.id) < 0;
+          });
+        }
+    
+
+        this.totalQuantity = 0;
+        this.totalPrice = 0;
+    
+        for (const item of this.items) {
+          this.totalQuantity = this.totalQuantity + item.quantity;
+          this.totalPrice = this.totalPrice + item.totalPrice;
+        }
+      }
+    
 
     addItem(product){
         const cartItem = {
@@ -14,7 +58,7 @@ class Cart{
         for(let i=0;i<this.items.length;i++){
             const item = this.items[i];
             if(item.product.id === product.id){
-                cartItem.quantity = item.quantity+1;
+                cartItem.quantity = +item.quantity+1;
                 cartItem.totalPrice = item.totalPrice + product.price;
                 this.items[i] = cartItem;
                 this.totalQuantity += 1;
@@ -30,18 +74,17 @@ class Cart{
     updateItem(productId,newQuantity){
         for(let i=0;i<this.items.length;i++){
             const item = this.items[i];
-            if(item.product.id === product.id && newQuantity>0){
+            if(item.product.id === productId && newQuantity>0){
                 const cartItem ={...item};
-                const qunatityChange = newQuantity - item.quantity;
+                const quantityChange = newQuantity - item.quantity;
                 cartItem.quantity = newQuantity;
-                cartItem.totalPrice = newQuantity * product.price;
+                cartItem.totalPrice = newQuantity * item.product.price;
                 this.items[i] = cartItem;
-                this.totalQuantity += qunatityChange;
-                this.totalQuantity += 1;
-                this.totalPrice += qunatityChange * product.price;
-                return {UpdatedItemPrice: cartItem.totalPrice};
+                this.totalQuantity = this.totalQuantity + quantityChange;
+                this.totalPrice += quantityChange * item.product.price;
+                return {updatedItemPrice: cartItem.totalPrice};
             }
-            else if(item.product.id === product.id && newQuantity===0){
+            else if(item.product.id === item.product.id && newQuantity<=0){
                 this.totalQuantity -= item.quantity;
                 this.totalPrice -= item.totalPrice;
                 this.items.splice(i,1);
